@@ -1080,6 +1080,25 @@ def gerar_pdf_conferencia_kmb(
 # ====================================================================================
 # SEÇÃO 5: AUTOMAÇÃO DE RELATÓRIO DE INVENTÁRIO (MEMÓRIA, JUSTIFICAR & RESUMO)
 # ====================================================================================
+def _encontrar_coluna_valor(df, tipo_alvo):
+    """Localiza coluna de valor de estoque ou de ajuste com ou sem '(R$)'."""
+    for col in df.columns:
+        nome_limpo = " ".join(str(col).lower().replace("(r$)", "").split())
+        if (
+            tipo_alvo == "estoque"
+            and "valor" in nome_limpo
+            and "estoque" in nome_limpo
+        ):
+            return col
+        if (
+            tipo_alvo == "ajuste"
+            and "valor" in nome_limpo
+            and "ajuste" in nome_limpo
+        ):
+            return col
+    return None
+
+
 def _b5_ler_csv_inventario(uploaded_file):
     """Lê o arquivo CSV exportado do sistema tratando codificação, separador e colunas monetárias."""
     raw_bytes = uploaded_file.getvalue()
@@ -1088,22 +1107,28 @@ def _b5_ler_csv_inventario(uploaded_file):
         try:
             df = pd.read_csv(io.BytesIO(raw_bytes), sep=";", encoding=enc)
             if "Código do Produto" in df.columns:
-                for col in [
-                    "Custo (R$)",
-                    "Valor de Ajuste (R$)",
-                    "Valor de Estoque (R$)",
-                ]:
-                    if col in df.columns:
-                        df[col] = (
-                            pd.to_numeric(
-                                df[col]
-                                .astype(str)
-                                .str.replace(".", "", regex=False)
-                                .str.replace(",", ".", regex=False),
-                                errors="coerce",
-                            )
-                            .fillna(0.0)
+                cols_monetarias = set()
+                for col in df.columns:
+                    nome_limpo = " ".join(
+                        str(col).lower().replace("(r$)", "").split()
+                    )
+                    if nome_limpo in [
+                        "custo",
+                        "valor de ajuste",
+                        "valor de estoque",
+                    ]:
+                        cols_monetarias.add(col)
+                for col in cols_monetarias:
+                    df[col] = (
+                        pd.to_numeric(
+                            df[col]
+                            .astype(str)
+                            .str.replace(".", "", regex=False)
+                            .str.replace(",", ".", regex=False),
+                            errors="coerce",
                         )
+                        .fillna(0.0)
+                    )
                 return df
             ultimo_erro = "Coluna obrigatória 'Código do Produto' não encontrada."
         except Exception as e:
@@ -1467,16 +1492,8 @@ def _b5_gerar_excel_memoria(df_atual, mapa_anterior, nome_arquivo_csv):
     sobras_df = df_atual[df_atual["Ajuste"] > 0]
     cong_zero_df = df_atual[df_atual["Congelado"] == 0]
 
-    val_est_col = (
-        "Valor de Estoque (R$)"
-        if "Valor de Estoque (R$)" in df_atual.columns
-        else None
-    )
-    val_aju_col = (
-        "Valor de Ajuste (R$)"
-        if "Valor de Ajuste (R$)" in df_atual.columns
-        else None
-    )
+    val_est_col = _encontrar_coluna_valor(df_atual, "estoque")
+    val_aju_col = _encontrar_coluna_valor(df_atual, "ajuste")
 
     rows_resumo = [
         (
