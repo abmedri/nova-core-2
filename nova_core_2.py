@@ -383,10 +383,14 @@ def gerar_planilha_filtrada_kmb(
         locais_por_produto[cod].append((loc, qtd))
         soma_comptar_por_produto[cod] += qtd
 
-  col_cod_est = next(
-    (c for c in df_estoque.columns
-        if "codigo" in c.lower() or "código" in c.lower() or "cod" in c.lower()),
-    "Codigo",)
+    col_cod_est = next(
+        (
+            c
+            for c in df_estoque.columns
+            if "codigo" in c.lower() or "código" in c.lower() or "cod" in c.lower()
+        ),
+        "Codigo",
+    )
     col_desc_est = next(
         (c for c in df_estoque.columns if "desc" in c.lower()), "Descrição"
     )
@@ -746,7 +750,12 @@ def gerar_pdf_conferencia_kmb(
         soma_comptar_por_produto[cod] += qtd
 
     col_cod_est = next(
-        (c for c in df_estoque.columns if "codigo" in c.lower()), "Codigo"
+        (
+            c
+            for c in df_estoque.columns
+            if "codigo" in c.lower() or "código" in c.lower() or "cod" in c.lower()
+        ),
+        "Codigo",
     )
     col_desc_est = next(
         (c for c in df_estoque.columns if "desc" in c.lower()), "Descrição"
