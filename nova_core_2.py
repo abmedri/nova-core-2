@@ -1601,7 +1601,7 @@ def _b5_gerar_excel_memoria(df_atual, mapa_anterior, nome_arquivo_csv):
 
 
 def renderizar_bloco_5_justificar():
-    st.markdown("### 📦 AUTOMAÇÃO DE RELATÓRIO DE INVENTÁRIO")
+    st.markdown("### 📦 AUTOMAÇÃO DE RELATÓRIO DE INVENTÁRIO (justificar)")
     st.markdown(
         "Faça o upload dos arquivos abaixo e clique no botão para gerar a"
         " planilha Excel pronta para justificar."
@@ -2192,7 +2192,7 @@ def main():
             [
                 "Planilha & PDF de Conferência",
                 "Gerador de Etiquetas QR Code",
-                "Relatório de Inventário",
+                "Relatório de Inventário (Justificar)",
                 "Gerar Arquivo do Power BI",
             ],
             key="radio_modo_operacao_nc2",
@@ -2217,7 +2217,7 @@ def main():
         renderizar_bloco_6_power_bi()
         return
 
-    if modo_operacao == "Relatório de Inventário":
+    if modo_operacao == "Relatório de Inventário (Justificar)":
         renderizar_bloco_5_justificar()
         return
 
