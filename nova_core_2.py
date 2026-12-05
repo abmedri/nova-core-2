@@ -42,21 +42,34 @@ OPCOES_JUSTIFICATIVA_EXCEL = (
     'Produto sem saldo (Congelado 0),Outros"'
 )
 
-CSS_TELA_LOGIN = """
+CSS_OCULTAR_STREAMLIT_CLOUD = """
+[data-testid="stToolbarActions"],
+.stAppDeployButton,
+#MainMenu,
+footer,
+[data-testid="stStatusWidget"] {
+    display: none !important;
+    visibility: hidden !important;
+}
+"""
+
+CSS_TELA_LOGIN = f"""
 <style>
-.stApp { background-color: #0b0f19; color: #f3f4f6; font-family: 'Inter', 'Segoe UI', monospace; }
+.stApp {{ background-color: #0b0f19; color: #f3f4f6; font-family: 'Inter', 'Segoe UI', monospace; }}
+{CSS_OCULTAR_STREAMLIT_CLOUD}
 </style>
 """
 
-CSS_TELA_PRINCIPAL = """
+CSS_TELA_PRINCIPAL = f"""
 <style>
-.stApp { background-color: #0b0f19; color: #f3f4f6; font-family: 'Inter', 'Segoe UI', monospace; }
-.main-header { padding: 20px 0; border-bottom: 1px solid #1f293d; margin-bottom: 20px; }
-.jarvis-title {
+.stApp {{ background-color: #0b0f19; color: #f3f4f6; font-family: 'Inter', 'Segoe UI', monospace; }}
+.main-header {{ padding: 20px 0; border-bottom: 1px solid #1f293d; margin-bottom: 20px; }}
+.jarvis-title {{
     font-size: 1.7rem; font-weight: 800; letter-spacing: 1.5px;
     background: linear-gradient(90deg, #00f2fe 0%, #3b82f6 100%);
     -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-}
+}}
+{CSS_OCULTAR_STREAMLIT_CLOUD}
 </style>
 """
 
