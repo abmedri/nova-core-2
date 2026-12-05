@@ -1894,7 +1894,7 @@ def _renderizar_tela_login_nc2(caminho_logo_tela, senha_mestre):
         else:
             st.warning("⚠️ Brasão não encontrado na pasta.")
 
-        st.markdown("## ⚡ NOVA CORE 2 // AUTENTICAÇÃO")
+        st.markdown("## ⚡ GRUPO DE INVENTARIO - AUTENTICAÇÃO")
         st.markdown(
             "Insira a senha de acesso executivo para desbloquear o sistema."
         )
