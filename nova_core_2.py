@@ -1899,7 +1899,7 @@ def _renderizar_tela_login_nc2(caminho_logo_tela, senha_mestre):
 
 def _renderizar_modo_etiquetas_nc2(caminho_logo_tela):
     st.markdown(
-        "### 🏷️ GERADOR DE ETIQUETAS QR CODE // PADRÃO A4 (14 POR PÁGINA)"
+        "### 🏷️ GERADOR DE ETIQUETAS QR CODE"
     )
     st.markdown(
         "Gere etiquetas com QR Code, numeração encorpada e brasão oficial"
