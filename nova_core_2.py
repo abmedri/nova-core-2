@@ -2182,7 +2182,7 @@ def _renderizar_modo_conferencia_nc2():
 
 def main():
     st.set_page_config(
-        page_title="GRUPO KMB // NOVA CORE 2", page_icon="⚡", layout="wide"
+        page_title="GRUPO KMB", page_icon="⚡", layout="wide"
     )
 
     senha_mestre = st.secrets.get("SENHA_MESTRE", "novacore2026")
@@ -2223,7 +2223,7 @@ def main():
     st.markdown(
         """
         <div class="main-header">
-            <div class="jarvis-title">⚡ GRUPO KMB // NOVA CORE 2</div>
+            <div class="jarvis-title">⚡ GRUPO KMB</div>
             <div style="color: #9ca3af; font-size: 0.85rem; margin-top: 4px;">MÓDULO EXCLUSIVO DE PLANILHA, PDF DE CONFERÊNCIA & RELATÓRIO DE INVENTÁRIO</div>
         </div>
         """,
