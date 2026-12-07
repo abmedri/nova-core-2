@@ -2201,7 +2201,7 @@ def main():
         if caminho_logo_tela:
             st.image(caminho_logo_tela, use_container_width=True)
         st.markdown("### **GRUPO KMB**")
-        st.markdown("*Nova Core 2 • Geração de Conferência & Inventário*")
+        st.markdown("*Geração de Conferência & Inventário*")
         st.markdown("---")
 
         modo_operacao = st.radio(
