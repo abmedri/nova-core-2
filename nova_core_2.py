@@ -2165,7 +2165,7 @@ def _renderizar_modo_conferencia_nc2():
 
 def main():
     st.set_page_config(
-        page_title="GRUPO KMB // NOVA CORE 2", page_icon="⚡", layout="wide"
+        page_title="GRUPO KMB", page_icon="⚡", layout="wide"
     )
 
     senha_mestre = st.secrets.get("SENHA_MESTRE", "novacore2026")
