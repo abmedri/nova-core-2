@@ -7,8 +7,7 @@
 #   SEÇÃO 3: Gerador de Etiquetas QR Code KMB (PDF A4 - 14 por Página)
 #   SEÇÃO 4: Conferência de Estoque e Localização (Excel e PDF)
 #   SEÇÃO 5: Automação de Relatório de Inventário (Memória, Justificar & Resumo)
-#   SEÇÃO 6: Gerar Arquivo do Power BI (Limpeza e Padronização de CSV)
-#   SEÇÃO 7: Interface Streamlit (Autenticação, Menus e Modos de Operação)
+#   SEÇÃO 6: Interface Streamlit (Autenticação, Menus e Modos de Operação)
 # ====================================================================================
 
 
@@ -1692,174 +1691,7 @@ def renderizar_bloco_5_justificar():
 
 
 # ====================================================================================
-# SEÇÃO 6: GERAR ARQUIVO DO POWER BI (LIMPEZA E PADRONIZAÇÃO DE CSV)
-# ====================================================================================
-def _b6_formatar_numero_excel(valor):
-    num = float(str(valor).replace(",", "."))
-    if num == int(num):
-        return str(int(num))
-    return str(num).replace(".", ",")
-
-
-def _b6_processar_csv_power_bi(uploaded_file):
-    raw_bytes = uploaded_file.getvalue()
-    ultimo_erro = None
-    df = None
-
-    for enc in ["cp1252", "latin1", "utf-8-sig", "utf-8"]:
-        try:
-            temp = pd.read_csv(io.BytesIO(raw_bytes), sep=";", encoding=enc)
-            if "Congelado" in temp.columns and "Saldo em Estoque" in temp.columns:
-                df = temp
-                break
-            ultimo_erro = "Colunas obrigatórias 'Congelado' e 'Saldo em Estoque' não encontradas."
-        except Exception as e:
-            ultimo_erro = str(e)
-            continue
-
-    if df is None:
-        detalhe = f" ({ultimo_erro})" if ultimo_erro else ""
-        raise ValueError(
-            f"Não foi possível ler o arquivo '{getattr(uploaded_file, 'name', 'arquivo')}'. "
-            f"Verifique se é um CSV separado por ';'{detalhe}."
-        )
-
-    total_original = len(df)
-
-    # Converter colunas para número apenas para aplicar o filtro com precisão
-    congelado = (
-        df["Congelado"].astype(str).str.replace(",", ".", regex=False).astype(float)
-    )
-    saldo = (
-        df["Saldo em Estoque"]
-        .astype(str)
-        .str.replace(",", ".", regex=False)
-        .astype(float)
-    )
-
-    # Manter tudo EXCETO onde Congelado == 0 E Saldo em Estoque == 0
-    df_limpo = df[~((congelado == 0) & (saldo == 0))].copy()
-
-    # Formatar números no padrão que o Excel salva (remove ',00' ou zero final)
-    colunas_numericas = [
-        "Congelado",
-        "Digitado",
-        "Ajuste",
-        "Saldo em Estoque",
-        "Custo",
-        "Valor de Ajuste(R$)",
-        "Valor de Estoque(R$)",
-    ]
-    for col in colunas_numericas:
-        if col in df_limpo.columns:
-            df_limpo[col] = df_limpo[col].apply(_b6_formatar_numero_excel)
-
-    # Ajustar 'Data de Abertura' para o formato DD/MM/AAAA HH:MM
-    if "Data de Abertura" in df_limpo.columns and len(df_limpo) > 0:
-        dt_abertura = pd.to_datetime(df_limpo["Data de Abertura"])
-        df_limpo["Data de Abertura"] = dt_abertura.dt.strftime("%d/%m/%Y %H:%M")
-        data_nome = dt_abertura.iloc[0].strftime("%d.%m.%Y")
-    else:
-        data_nome = pd.Timestamp.now().strftime("%d.%m.%Y")
-
-    # Atualizar os cabeçalhos com ' (R$)'
-    df_limpo = df_limpo.rename(
-        columns={
-            "Custo": "Custo (R$)",
-            "Valor de Ajuste(R$)": "Valor de Ajuste (R$)",
-            "Valor de Estoque(R$)": "Valor de Estoque (R$)",
-        }
-    )
-
-    # Extrair o número da loja e a data de abertura para montar o nome exato do arquivo
-    if "Loja" in df_limpo.columns and len(df_limpo) > 0:
-        numero_loja = str(df_limpo["Loja"].iloc[0]).split(" - ")[0].strip()
-    else:
-        numero_loja = "loja"
-
-    nome_saida = f"{numero_loja}.{data_nome}.csv"
-
-    # Salvar o arquivo final em memória idêntico ao gerado pelo Excel
-    csv_texto = df_limpo.to_csv(
-        sep=";", index=False, lineterminator="\r\n"
-    )
-    csv_bytes = csv_texto.encode("cp1252", errors="replace")
-
-    return csv_bytes, nome_saida, df_limpo, total_original
-
-
-def renderizar_bloco_6_power_bi():
-    st.markdown("### 📊 GERAR ARQUIVO DO POWER BI")
-    st.markdown(
-        "Faça o upload do arquivo bruto de inventário (`.csv`) para remover"
-        " itens zerados (`Congelado = 0` e `Saldo em Estoque = 0`), padronizar"
-        " os cabeçalhos `(R$)` e baixar o arquivo pronto no padrão"
-        " `numero_da_loja.dd.mm.yyyy.csv`."
-    )
-
-    arquivo_inv_bruto = st.file_uploader(
-        "Selecione o arquivo CSV bruto do Inventário",
-        type=["csv"],
-        help="Ex: inventario-85900-05-12-2026.csv",
-        key="b6_arquivo_inv_bruto",
-    )
-
-    st.divider()
-
-    if st.button(
-        "⚙️ Gerar Arquivo do Power BI",
-        type="primary",
-        use_container_width=True,
-        key="b6_btn_gerar",
-    ):
-        if arquivo_inv_bruto is None:
-            st.warning(
-                "⚠️ Por favor, faça o upload do arquivo CSV bruto primeiro."
-            )
-        else:
-            try:
-                with st.spinner("Limpando e padronizando arquivo para o Power BI..."):
-                    csv_bytes, nome_saida, df_limpo, total_original = (
-                        _b6_processar_csv_power_bi(arquivo_inv_bruto)
-                    )
-                    st.session_state["b6_csv_bytes"] = csv_bytes
-                    st.session_state["b6_nome_saida"] = nome_saida
-                    st.session_state["b6_df_limpo"] = df_limpo
-                    st.session_state["b6_total_original"] = total_original
-                    st.session_state["b6_arquivo_origem"] = arquivo_inv_bruto.name
-            except Exception as e:
-                st.error(f"❌ Erro ao processar o arquivo: {e}")
-
-    if (
-        "b6_csv_bytes" in st.session_state
-        and arquivo_inv_bruto is not None
-        and st.session_state.get("b6_arquivo_origem") == arquivo_inv_bruto.name
-    ):
-        df_limpo = st.session_state["b6_df_limpo"]
-        total_original = st.session_state["b6_total_original"]
-        nome_saida = st.session_state["b6_nome_saida"]
-        removidos = total_original - len(df_limpo)
-
-        st.success(
-            f"✅ Arquivo **{nome_saida}** gerado com sucesso! "
-            f"**{len(df_limpo)} itens** mantidos ({removidos} linhas zeradas removidas)."
-        )
-
-        st.download_button(
-            label=f"📥 Baixar Arquivo ({nome_saida})",
-            data=st.session_state["b6_csv_bytes"],
-            file_name=nome_saida,
-            mime="text/csv",
-            use_container_width=True,
-            key="b6_btn_download",
-        )
-
-        with st.expander("👀 Pré-visualizar dados limpos", expanded=True):
-            st.dataframe(df_limpo.head(100), use_container_width=True, hide_index=True)
-
-
-# ====================================================================================
-# SEÇÃO 7: INTERFACE STREAMLIT (AUTENTICAÇÃO, MENUS E MODOS DE OPERAÇÃO)
+# SEÇÃO 6: INTERFACE STREAMLIT (AUTENTICAÇÃO, MENUS E MODOS DE OPERAÇÃO)
 # ====================================================================================
 def _renderizar_tela_login_nc2(caminho_logo_tela, senha_mestre):
     st.markdown(CSS_TELA_LOGIN, unsafe_allow_html=True)
@@ -2193,7 +2025,6 @@ def main():
                 "Planilha & PDF de Conferência",
                 "Gerador de Etiquetas QR Code",
                 "Relatório de Inventário",
-                "Gerar Arquivo do Power BI",
             ],
             key="radio_modo_operacao_nc2",
         )
@@ -2212,10 +2043,6 @@ def main():
         """,
         unsafe_allow_html=True,
     )
-
-    if modo_operacao == "Gerar Arquivo do Power BI":
-        renderizar_bloco_6_power_bi()
-        return
 
     if modo_operacao == "Relatório de Inventário":
         renderizar_bloco_5_justificar()
