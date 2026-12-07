@@ -42,21 +42,34 @@ OPCOES_JUSTIFICATIVA_EXCEL = (
     'Produto sem saldo (Congelado 0),Outros"'
 )
 
-CSS_TELA_LOGIN = """
+CSS_OCULTAR_STREAMLIT_CLOUD = """
+[data-testid="stToolbarActions"],
+.stAppDeployButton,
+#MainMenu,
+footer,
+[data-testid="stStatusWidget"] {
+    display: none !important;
+    visibility: hidden !important;
+}
+"""
+
+CSS_TELA_LOGIN = f"""
 <style>
-.stApp { background-color: #0b0f19; color: #f3f4f6; font-family: 'Inter', 'Segoe UI', monospace; }
+.stApp {{ background-color: #0b0f19; color: #f3f4f6; font-family: 'Inter', 'Segoe UI', monospace; }}
+{CSS_OCULTAR_STREAMLIT_CLOUD}
 </style>
 """
 
-CSS_TELA_PRINCIPAL = """
+CSS_TELA_PRINCIPAL = f"""
 <style>
-.stApp { background-color: #0b0f19; color: #f3f4f6; font-family: 'Inter', 'Segoe UI', monospace; }
-.main-header { padding: 20px 0; border-bottom: 1px solid #1f293d; margin-bottom: 20px; }
-.jarvis-title {
+.stApp {{ background-color: #0b0f19; color: #f3f4f6; font-family: 'Inter', 'Segoe UI', monospace; }}
+.main-header {{ padding: 20px 0; border-bottom: 1px solid #1f293d; margin-bottom: 20px; }}
+.jarvis-title {{
     font-size: 1.7rem; font-weight: 800; letter-spacing: 1.5px;
     background: linear-gradient(90deg, #00f2fe 0%, #3b82f6 100%);
     -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-}
+}}
+{CSS_OCULTAR_STREAMLIT_CLOUD}
 </style>
 """
 
@@ -384,7 +397,12 @@ def gerar_planilha_filtrada_kmb(
         soma_comptar_por_produto[cod] += qtd
 
     col_cod_est = next(
-        (c for c in df_estoque.columns if "codigo" in c.lower()), "Codigo"
+        (
+            c
+            for c in df_estoque.columns
+            if "codigo" in c.lower() or "código" in c.lower() or "cod" in c.lower()
+        ),
+        "Codigo",
     )
     col_desc_est = next(
         (c for c in df_estoque.columns if "desc" in c.lower()), "Descrição"
@@ -693,35 +711,19 @@ def gerar_pdf_conferencia_kmb(
 ):
     col_loc = next(
         (c for c in df_localizacao.columns if "local" in c.lower()),
-        df_localizacao.columns[2]
-        if len(df_localizacao.columns) > 2
-        else df_localizacao.columns[0],
+        df_localizacao.columns[2] if len(df_localizacao.columns) > 2 else df_localizacao.columns[0],
     )
     col_cod_loc = next(
-        (
-            c
-            for c in df_localizacao.columns
-            if "codigo" in c.lower() or "cod" in c.lower()
-        ),
-        df_localizacao.columns[3]
-        if len(df_localizacao.columns) > 3
-        else df_localizacao.columns[0],
+        (c for c in df_localizacao.columns if any(k in c.lower() for k in ["codigo", "código", "cod"])),
+        df_localizacao.columns[3] if len(df_localizacao.columns) > 3 else df_localizacao.columns[0],
     )
     col_desc_loc = next(
         (c for c in df_localizacao.columns if "desc" in c.lower()),
-        df_localizacao.columns[4]
-        if len(df_localizacao.columns) > 4
-        else df_localizacao.columns[0],
+        df_localizacao.columns[4] if len(df_localizacao.columns) > 4 else df_localizacao.columns[0],
     )
     col_qtd_loc = next(
-        (
-            c
-            for c in df_localizacao.columns
-            if "qtd" in c.lower() or "quantidade" in c.lower()
-        ),
-        df_localizacao.columns[5]
-        if len(df_localizacao.columns) > 5
-        else df_localizacao.columns[0],
+        (c for c in df_localizacao.columns if any(k in c.lower() for k in ["qtd", "quantidade"])),
+        df_localizacao.columns[5] if len(df_localizacao.columns) > 5 else df_localizacao.columns[0],
     )
 
     locais_por_produto = {}
@@ -731,9 +733,13 @@ def gerar_pdf_conferencia_kmb(
     for _, row in df_localizacao.iterrows():
         loc = limpar_nome_local(row.get(col_loc, ""))
         cod = str(row.get(col_cod_loc, "")).strip()
+        if cod.endswith(".0"):
+            cod = cod[:-2]
+        if not cod:
+            continue
         desc = str(row.get(col_desc_loc, "")).strip()
         try:
-            qtd = int(float(row.get(col_qtd_loc, 0)))
+            qtd = int(float(str(row.get(col_qtd_loc, 0)).replace(",", ".")))
         except Exception:
             qtd = 0
 
@@ -745,20 +751,37 @@ def gerar_pdf_conferencia_kmb(
         soma_comptar_por_produto[cod] += qtd
 
     col_cod_est = next(
-        (c for c in df_estoque.columns if "codigo" in c.lower()), "Codigo"
+        (c for c in df_estoque.columns if any(k in c.lower() for k in ["codigo", "código", "cod"])),
+        df_estoque.columns[0],
     )
     col_desc_est = next(
-        (c for c in df_estoque.columns if "desc" in c.lower()), "Descrição"
+        (c for c in df_estoque.columns if "desc" in c.lower()),
+        df_estoque.columns[1] if len(df_estoque.columns) > 1 else df_estoque.columns[0],
     )
     col_est = next(
-        (c for c in df_estoque.columns if "estoque" in c.lower()), "Estoque"
+        (c for c in df_estoque.columns if any(k in c.lower() for k in ["estoque", "saldo", "qtd"])),
+        df_estoque.columns[2] if len(df_estoque.columns) > 2 else df_estoque.columns[-1],
     )
 
-    codigos_estoque_set = (
-        set(df_estoque[col_cod_est].astype(str).str.strip().values)
-        if col_cod_est in df_estoque.columns
-        else set()
-    )
+    codigos_estoque_set = set()
+    estoque_por_produto = {}
+    descricoes_estoque = {}
+
+    for _, row in df_estoque.iterrows():
+        cod = str(row.get(col_cod_est, "")).strip()
+        if cod.endswith(".0"):
+            cod = cod[:-2]
+        if not cod:
+            continue
+        codigos_estoque_set.add(cod)
+        desc = str(row.get(col_desc_est, ""))
+        try:
+            est = int(float(str(row.get(col_est, 0)).replace(",", ".")))
+        except Exception:
+            est = 0
+        estoque_por_produto[cod] = estoque_por_produto.get(cod, 0) + est
+        if cod not in descricoes_estoque or desc:
+            descricoes_estoque[cod] = desc
 
     itens_filtrados_temp = []
     if tipo_filtro == "SEM_SALDO":
@@ -777,23 +800,15 @@ def gerar_pdf_conferencia_kmb(
                     locs,
                 ))
     elif tipo_filtro == "ZERADOS":
-        for idx, row in df_estoque.iterrows():
-            cod = str(row.get(col_cod_est, "")).strip()
+        for cod, est in estoque_por_produto.items():
             if cod not in locais_por_produto:
-                desc = str(row.get(col_desc_est, ""))
-                try:
-                    est = int(float(row.get(col_est, 0)))
-                except Exception:
-                    est = 0
+                desc = descricoes_estoque.get(cod, "")
                 itens_filtrados_temp.append((cod, desc, est, False, 0, -est, []))
     else:
-        for idx, row in df_estoque.iterrows():
-            cod = str(row.get(col_cod_est, "")).strip()
-            desc = str(row.get(col_desc_est, ""))
-            try:
-                est = int(float(row.get(col_est, 0)))
-            except Exception:
-                est = 0
+        todos_codigos = set(estoque_por_produto.keys()) | set(locais_por_produto.keys())
+        for cod in todos_codigos:
+            est = estoque_por_produto.get(cod, 0)
+            desc = descricoes_estoque.get(cod) or descricoes_comptar.get(cod, "")
             locs_prod = locais_por_produto.get(cod, [])
             tem_na_comptar = len(locs_prod) > 0
             soma_comptar_val = (
@@ -1076,11 +1091,6 @@ def gerar_pdf_conferencia_kmb(
     doc.build(story, canvasmaker=NumberedCanvas)
     buffer.seek(0)
     return buffer
-
-
-# ====================================================================================
-# SEÇÃO 5: AUTOMAÇÃO DE RELATÓRIO DE INVENTÁRIO (MEMÓRIA, JUSTIFICAR & RESUMO)
-# ====================================================================================
 def _encontrar_coluna_valor(df, tipo_alvo):
     """Localiza coluna de valor de estoque ou de ajuste com ou sem '(R$)'."""
     for col in df.columns:
@@ -1601,7 +1611,7 @@ def _b5_gerar_excel_memoria(df_atual, mapa_anterior, nome_arquivo_csv):
 
 
 def renderizar_bloco_5_justificar():
-    st.markdown("### 📦 AUTOMAÇÃO DE RELATÓRIO DE INVENTÁRIO")
+    st.markdown("### 📦 RELATÓRIO DE INVENTÁRIO (JUSTIFICAR)")
     st.markdown(
         "Faça o upload dos arquivos abaixo e clique no botão para gerar a"
         " planilha Excel pronta para justificar."
@@ -1871,7 +1881,7 @@ def _renderizar_tela_login_nc2(caminho_logo_tela, senha_mestre):
         else:
             st.warning("⚠️ Brasão não encontrado na pasta.")
 
-        st.markdown("## ⚡ GRUPO DE INVENTARIO")
+        st.markdown("## ⚡ NOVA CORE 2 // AUTENTICAÇÃO")
         st.markdown(
             "Insira a senha de acesso executivo para desbloquear o sistema."
         )
@@ -1968,7 +1978,6 @@ def _obter_arquivos_conferencia_cacheados_nc2(
             excel_bytes[filtro] = gerar_planilha_filtrada_kmb(
                 df_loc_temp, df_est_temp, numero_loja_ui, filtro
             ).getvalue()
-        for filtro in ["ZERADOS", "FALTAS", "SOBRAS", "SEM_SALDO"]:
             pdf_bytes[filtro] = gerar_pdf_conferencia_kmb(
                 df_loc_temp, df_est_temp, numero_loja_ui, filtro
             ).getvalue()
@@ -2127,8 +2136,16 @@ def _renderizar_modo_conferencia_nc2():
     data_atual_str = pd.Timestamp.now().strftime("%d.%m.%Y")
     st.markdown("---")
     st.markdown("### 📄 2. Listas de Conferência em PDF (Otimizado para Papel A4)")
-    c_pdf1, c_pdf2, c_pdf3, c_pdf4 = st.columns(4)
+    c_pdf0, c_pdf1, c_pdf2, c_pdf3, c_pdf4 = st.columns(5)
 
+    with c_pdf0:
+        st.download_button(
+            "📑 Baixar PDF (Geral)",
+            data=pdf_cache["TODOS"],
+            file_name=f"{numero_loja_ui}.{data_atual_str}.geral.pdf",
+            mime="application/pdf",
+            use_container_width=True,
+        )
     with c_pdf1:
         st.download_button(
             "📑 Baixar PDF (Zerados)",
@@ -2165,7 +2182,7 @@ def _renderizar_modo_conferencia_nc2():
 
 def main():
     st.set_page_config(
-        page_title="GRUPO KMB", page_icon="⚡", layout="wide"
+        page_title="GRUPO KMB // NOVA CORE 2", page_icon="⚡", layout="wide"
     )
 
     senha_mestre = st.secrets.get("SENHA_MESTRE", "novacore2026")
@@ -2191,9 +2208,9 @@ def main():
             "Modo de Operação:",
             [
                 "Planilha & PDF de Conferência",
-                "Gerador de Etiquetas QR Code",
-                "Relatório de Inventário",
                 "Gerar Arquivo do Power BI",
+                "Relatório de Inventário (Justificar)",
+                "Gerador de Etiquetas QR Code",
             ],
             key="radio_modo_operacao_nc2",
         )
@@ -2217,7 +2234,7 @@ def main():
         renderizar_bloco_6_power_bi()
         return
 
-    if modo_operacao == "Relatório de Inventário":
+    if modo_operacao == "Relatório de Inventário (Justificar)":
         renderizar_bloco_5_justificar()
         return
 
