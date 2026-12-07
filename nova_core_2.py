@@ -7,7 +7,8 @@
 #   SEÇÃO 3: Gerador de Etiquetas QR Code KMB (PDF A4 - 14 por Página)
 #   SEÇÃO 4: Conferência de Estoque e Localização (Excel e PDF)
 #   SEÇÃO 5: Automação de Relatório de Inventário (Memória, Justificar & Resumo)
-#   SEÇÃO 6: Interface Streamlit (Autenticação, Menus e Modos de Operação)
+#   SEÇÃO 6: Gerar Arquivo do Power BI (Limpeza e Padronização de CSV)
+#   SEÇÃO 7: Interface Streamlit (Autenticação, Menus e Modos de Operação)
 # ====================================================================================
 
 
@@ -330,7 +331,9 @@ def gerar_planilha_filtrada_kmb(
 
     col_loc = next(
         (c for c in df_localizacao.columns if "local" in c.lower()),
-        df_localizacao.columns[2],
+        df_localizacao.columns[2]
+        if len(df_localizacao.columns) > 2
+        else df_localizacao.columns[0],
     )
     col_cod_loc = next(
         (
@@ -338,11 +341,15 @@ def gerar_planilha_filtrada_kmb(
             for c in df_localizacao.columns
             if "codigo" in c.lower() or "cod" in c.lower()
         ),
-        df_localizacao.columns[3],
+        df_localizacao.columns[3]
+        if len(df_localizacao.columns) > 3
+        else df_localizacao.columns[0],
     )
     col_desc_loc = next(
         (c for c in df_localizacao.columns if "desc" in c.lower()),
-        df_localizacao.columns[4],
+        df_localizacao.columns[4]
+        if len(df_localizacao.columns) > 4
+        else df_localizacao.columns[0],
     )
     col_qtd_loc = next(
         (
@@ -350,7 +357,9 @@ def gerar_planilha_filtrada_kmb(
             for c in df_localizacao.columns
             if "qtd" in c.lower() or "quantidade" in c.lower()
         ),
-        df_localizacao.columns[5],
+        df_localizacao.columns[5]
+        if len(df_localizacao.columns) > 5
+        else df_localizacao.columns[0],
     )
 
     locais_por_produto = {}
@@ -384,7 +393,11 @@ def gerar_planilha_filtrada_kmb(
         (c for c in df_estoque.columns if "estoque" in c.lower()), "Estoque"
     )
 
-    codigos_estoque_set = set(df_estoque[col_cod_est].astype(str).str.strip().values)
+    codigos_estoque_set = (
+        set(df_estoque[col_cod_est].astype(str).str.strip().values)
+        if col_cod_est in df_estoque.columns
+        else set()
+    )
     itens_filtrados_temp = []
 
     if tipo_filtro == "SEM_SALDO":
@@ -622,7 +635,6 @@ def gerar_planilha_filtrada_kmb(
 
 
 class NumberedCanvas(canvas.Canvas):
-
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._saved_page_states = []
@@ -643,16 +655,15 @@ class NumberedCanvas(canvas.Canvas):
         self.saveState()
         self.setFont("Helvetica", 7)
         self.setFillColor(colors.HexColor("#64748b"))
+
         largura_pagina, altura_pagina = self._pagesize
         margem = 10
+
         self.setStrokeColor(colors.HexColor("#000000"))
         self.setLineWidth(0.5)
         self.line(margem, 22, largura_pagina - margem, 22)
-        caminho_brasao = (
-            "brasao_sem_fundo.png"
-            if os.path.exists("brasao_sem_fundo.png")
-            else ("1000352084.jpg" if os.path.exists("1000352084.jpg") else None)
-        )
+
+        caminho_brasao = obter_caminho_brasao()
         if caminho_brasao:
             try:
                 self.drawImage(
@@ -666,10 +677,12 @@ class NumberedCanvas(canvas.Canvas):
                 )
             except Exception:
                 pass
+
         texto_esquerda = (
             "GRUPO KMB // Auditoria Patrimonial • Exatidão • Controle • Eficiência"
         )
         self.drawString(margem + 50, 10, texto_esquerda)
+
         texto_pagina = f"Página {self._pageNumber} de {page_count}"
         self.drawRightString(largura_pagina - margem, 10, texto_pagina)
         self.restoreState()
@@ -680,7 +693,9 @@ def gerar_pdf_conferencia_kmb(
 ):
     col_loc = next(
         (c for c in df_localizacao.columns if "local" in c.lower()),
-        df_localizacao.columns[2],
+        df_localizacao.columns[2]
+        if len(df_localizacao.columns) > 2
+        else df_localizacao.columns[0],
     )
     col_cod_loc = next(
         (
@@ -688,11 +703,15 @@ def gerar_pdf_conferencia_kmb(
             for c in df_localizacao.columns
             if "codigo" in c.lower() or "cod" in c.lower()
         ),
-        df_localizacao.columns[3],
+        df_localizacao.columns[3]
+        if len(df_localizacao.columns) > 3
+        else df_localizacao.columns[0],
     )
     col_desc_loc = next(
         (c for c in df_localizacao.columns if "desc" in c.lower()),
-        df_localizacao.columns[4],
+        df_localizacao.columns[4]
+        if len(df_localizacao.columns) > 4
+        else df_localizacao.columns[0],
     )
     col_qtd_loc = next(
         (
@@ -700,11 +719,15 @@ def gerar_pdf_conferencia_kmb(
             for c in df_localizacao.columns
             if "qtd" in c.lower() or "quantidade" in c.lower()
         ),
-        df_localizacao.columns[5],
+        df_localizacao.columns[5]
+        if len(df_localizacao.columns) > 5
+        else df_localizacao.columns[0],
     )
+
     locais_por_produto = {}
     soma_comptar_por_produto = {}
     descricoes_comptar = {}
+
     for _, row in df_localizacao.iterrows():
         loc = limpar_nome_local(row.get(col_loc, ""))
         cod = str(row.get(col_cod_loc, "")).strip()
@@ -713,12 +736,14 @@ def gerar_pdf_conferencia_kmb(
             qtd = int(float(row.get(col_qtd_loc, 0)))
         except Exception:
             qtd = 0
+
         if cod not in locais_por_produto:
             locais_por_produto[cod] = []
             soma_comptar_por_produto[cod] = 0
             descricoes_comptar[cod] = desc
         locais_por_produto[cod].append((loc, qtd))
         soma_comptar_por_produto[cod] += qtd
+
     col_cod_est = next(
         (c for c in df_estoque.columns if "codigo" in c.lower()), "Codigo"
     )
@@ -728,7 +753,13 @@ def gerar_pdf_conferencia_kmb(
     col_est = next(
         (c for c in df_estoque.columns if "estoque" in c.lower()), "Estoque"
     )
-    codigos_estoque_set = set(df_estoque[col_cod_est].astype(str).str.strip().values)
+
+    codigos_estoque_set = (
+        set(df_estoque[col_cod_est].astype(str).str.strip().values)
+        if col_cod_est in df_estoque.columns
+        else set()
+    )
+
     itens_filtrados_temp = []
     if tipo_filtro == "SEM_SALDO":
         for cod, locs in locais_por_produto.items():
@@ -769,6 +800,7 @@ def gerar_pdf_conferencia_kmb(
                 soma_comptar_por_produto.get(cod, 0) if tem_na_comptar else 0
             )
             divergencia_val = soma_comptar_val - est
+
             incluir = False
             if tipo_filtro == "TODOS":
                 incluir = True
@@ -778,6 +810,7 @@ def gerar_pdf_conferencia_kmb(
             elif tipo_filtro == "SOBRAS":
                 if tem_na_comptar and divergencia_val > 0:
                     incluir = True
+
             if incluir:
                 itens_filtrados_temp.append((
                     cod,
@@ -788,12 +821,13 @@ def gerar_pdf_conferencia_kmb(
                     divergencia_val,
                     locs_prod,
                 ))
+
     itens_filtrados_temp.sort(key=lambda x: str(x[1]).strip().upper())
-    locais_com_contagem = [
-        len(l[6]) for l in itens_filtrados_temp if len(l[6]) > 0
-    ]
+    locais_com_contagem = [len(l[6]) for l in itens_filtrados_temp if len(l[6]) > 0]
     max_locais_encontrados = max(locais_com_contagem) if locais_com_contagem else 1
+
     buffer = io.BytesIO()
+
     doc = SimpleDocTemplate(
         buffer,
         pagesize=landscape(letter),
@@ -802,6 +836,7 @@ def gerar_pdf_conferencia_kmb(
         topMargin=18,
         bottomMargin=28,
     )
+
     styles = getSampleStyleSheet()
     estilo_titulo = ParagraphStyle(
         "TituloPDF",
@@ -818,6 +853,7 @@ def gerar_pdf_conferencia_kmb(
         textColor=colors.white,
         alignment=1,
     )
+
     estilo_td_codigo = ParagraphStyle(
         "TD_Codigo",
         fontName="Helvetica-Bold",
@@ -845,6 +881,7 @@ def gerar_pdf_conferencia_kmb(
         textColor=colors.HexColor("#111827"),
         alignment=1,
     )
+
     story = []
     story.append(
         Paragraph(
@@ -855,11 +892,13 @@ def gerar_pdf_conferencia_kmb(
         )
     )
     story.append(Spacer(1, 3))
+
     headers_pdf = ["Código", "Descrição", "EST.", "COMP.", "DIVERG."]
     for i in range(1, max_locais_encontrados + 1):
         headers_pdf.append(f"C.{int(i)}" if i == 1 else str(int(i)))
     for i in range(1, max_locais_encontrados + 1):
         headers_pdf.append(f"Loc.{int(i)}" if i == 1 else str(int(i)))
+
     dados_tabela = [[
         Paragraph(
             f"<nobr>{str(h).strip().replace('.0', '').replace(' ', '&nbsp;')}</nobr>",
@@ -867,7 +906,9 @@ def gerar_pdf_conferencia_kmb(
         )
         for h in headers_pdf
     ]]
+
     max_chars_por_coluna = [0] * (max_locais_encontrados * 2)
+
     for (
         cod,
         desc,
@@ -879,8 +920,10 @@ def gerar_pdf_conferencia_kmb(
     ) in itens_filtrados_temp:
         cel_comptar = soma_comptar_val if tem_na_comptar else 0
         cel_divergencia = divergencia_val if tem_na_comptar else (0 - est)
+
         cod_formatado = str(cod).strip().replace(" ", "&nbsp;")
         desc_limpa = str(desc).strip().replace(" ", "&nbsp;")
+
         linha_celulas = [
             Paragraph(f"<nobr>{cod_formatado}</nobr>", estilo_td_codigo),
             Paragraph(f"<nobr>{desc_limpa}</nobr>", estilo_td_esq),
@@ -888,6 +931,7 @@ def gerar_pdf_conferencia_kmb(
             Paragraph(f"<nobr>{cel_comptar}</nobr>", estilo_td_negrito_centro),
             Paragraph(f"<nobr>{cel_divergencia}</nobr>", estilo_td_negrito_centro),
         ]
+
         contagens_vals = []
         locais_vals = []
         if tem_na_comptar:
@@ -900,6 +944,7 @@ def gerar_pdf_conferencia_kmb(
                     max_chars_por_coluna[i] = max(
                         max_chars_por_coluna[i], len(val_qtd_str)
                     )
+
                     nome_loc_original = str(limpar_nome_local(locs_prod[i][0]))
                     nome_loc_seguro = nome_loc_original.replace(" ", "&nbsp;")
                     locais_vals.append(
@@ -917,7 +962,9 @@ def gerar_pdf_conferencia_kmb(
         else:
             if tipo_filtro == "ZERADOS":
                 contagens_vals = [
-                    Paragraph("<nobr>0&nbsp;-&nbsp;Comptar</nobr>", estilo_td_negrito_centro)
+                    Paragraph(
+                        "<nobr>0&nbsp;-&nbsp;Comptar</nobr>", estilo_td_negrito_centro
+                    )
                 ] + [Paragraph("", estilo_td_negrito_centro)] * (
                     max_locais_encontrados - 1
                 )
@@ -945,10 +992,13 @@ def gerar_pdf_conferencia_kmb(
                 max_chars_por_coluna[max_locais_encontrados] = max(
                     max_chars_por_coluna[max_locais_encontrados], 9
                 )
+
         linha_celulas.extend(contagens_vals)
         linha_celulas.extend(locais_vals)
         dados_tabela.append(linha_celulas)
+
     largura_util = 792 - 28
+
     largura_codigo = 45
     max_len_desc = (
         max([len(str(item[1]).strip()) for item in itens_filtrados_temp])
@@ -956,13 +1006,16 @@ def gerar_pdf_conferencia_kmb(
         else 20
     )
     largura_desc = max(110.0, min(float(max_len_desc * 4.2), 250.0))
+
     largura_est = 28
     largura_comp = 28
     largura_div = 30
+
     largura_fixa_inicial = (
         largura_codigo + largura_desc + largura_est + largura_comp + largura_div
     )
     largura_restante_total = largura_util - largura_fixa_inicial
+
     pesos_colunas = []
     for idx_col, max_c in enumerate(max_chars_por_coluna):
         header_text = (
@@ -970,6 +1023,7 @@ def gerar_pdf_conferencia_kmb(
         )
         peso = max(max_c, len(header_text), 3)
         pesos_colunas.append(peso)
+
     soma_pesos = sum(pesos_colunas) if sum(pesos_colunas) > 0 else 1
     col_widths = [
         largura_codigo,
@@ -978,13 +1032,17 @@ def gerar_pdf_conferencia_kmb(
         largura_comp,
         largura_div,
     ]
+
     for peso in pesos_colunas:
         L_calc = (peso / soma_pesos) * largura_restante_total
         col_widths.append(max(L_calc, 18.0))
+
     tabela_pdf = Table(dados_tabela, colWidths=col_widths, repeatRows=1)
+
     idx_col_divergencia = 4
     idx_col_c1 = 5
     idx_col_loc1 = 5 + max_locais_encontrados
+
     tabela_pdf.setStyle(
         TableStyle([
             ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1F4E78")),
@@ -1013,6 +1071,7 @@ def gerar_pdf_conferencia_kmb(
             ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#000000")),
         ])
     )
+
     story.append(tabela_pdf)
     doc.build(story, canvasmaker=NumberedCanvas)
     buffer.seek(0)
@@ -1542,7 +1601,7 @@ def _b5_gerar_excel_memoria(df_atual, mapa_anterior, nome_arquivo_csv):
 
 
 def renderizar_bloco_5_justificar():
-    st.markdown("### 📦 AUTOMAÇÃO DE RELATÓRIO DE INVENTÁRIO")
+    st.markdown("### 📦 RELATÓRIO DE INVENTÁRIO (JUSTIFICAR)")
     st.markdown(
         "Faça o upload dos arquivos abaixo e clique no botão para gerar a"
         " planilha Excel pronta para justificar."
@@ -1633,7 +1692,174 @@ def renderizar_bloco_5_justificar():
 
 
 # ====================================================================================
-# SEÇÃO 6: INTERFACE STREAMLIT (AUTENTICAÇÃO, MENUS E MODOS DE OPERAÇÃO)
+# SEÇÃO 6: GERAR ARQUIVO DO POWER BI (LIMPEZA E PADRONIZAÇÃO DE CSV)
+# ====================================================================================
+def _b6_formatar_numero_excel(valor):
+    num = float(str(valor).replace(",", "."))
+    if num == int(num):
+        return str(int(num))
+    return str(num).replace(".", ",")
+
+
+def _b6_processar_csv_power_bi(uploaded_file):
+    raw_bytes = uploaded_file.getvalue()
+    ultimo_erro = None
+    df = None
+
+    for enc in ["cp1252", "latin1", "utf-8-sig", "utf-8"]:
+        try:
+            temp = pd.read_csv(io.BytesIO(raw_bytes), sep=";", encoding=enc)
+            if "Congelado" in temp.columns and "Saldo em Estoque" in temp.columns:
+                df = temp
+                break
+            ultimo_erro = "Colunas obrigatórias 'Congelado' e 'Saldo em Estoque' não encontradas."
+        except Exception as e:
+            ultimo_erro = str(e)
+            continue
+
+    if df is None:
+        detalhe = f" ({ultimo_erro})" if ultimo_erro else ""
+        raise ValueError(
+            f"Não foi possível ler o arquivo '{getattr(uploaded_file, 'name', 'arquivo')}'. "
+            f"Verifique se é um CSV separado por ';'{detalhe}."
+        )
+
+    total_original = len(df)
+
+    # Converter colunas para número apenas para aplicar o filtro com precisão
+    congelado = (
+        df["Congelado"].astype(str).str.replace(",", ".", regex=False).astype(float)
+    )
+    saldo = (
+        df["Saldo em Estoque"]
+        .astype(str)
+        .str.replace(",", ".", regex=False)
+        .astype(float)
+    )
+
+    # Manter tudo EXCETO onde Congelado == 0 E Saldo em Estoque == 0
+    df_limpo = df[~((congelado == 0) & (saldo == 0))].copy()
+
+    # Formatar números no padrão que o Excel salva (remove ',00' ou zero final)
+    colunas_numericas = [
+        "Congelado",
+        "Digitado",
+        "Ajuste",
+        "Saldo em Estoque",
+        "Custo",
+        "Valor de Ajuste(R$)",
+        "Valor de Estoque(R$)",
+    ]
+    for col in colunas_numericas:
+        if col in df_limpo.columns:
+            df_limpo[col] = df_limpo[col].apply(_b6_formatar_numero_excel)
+
+    # Ajustar 'Data de Abertura' para o formato DD/MM/AAAA HH:MM
+    if "Data de Abertura" in df_limpo.columns and len(df_limpo) > 0:
+        dt_abertura = pd.to_datetime(df_limpo["Data de Abertura"])
+        df_limpo["Data de Abertura"] = dt_abertura.dt.strftime("%d/%m/%Y %H:%M")
+        data_nome = dt_abertura.iloc[0].strftime("%d.%m.%Y")
+    else:
+        data_nome = pd.Timestamp.now().strftime("%d.%m.%Y")
+
+    # Atualizar os cabeçalhos com ' (R$)'
+    df_limpo = df_limpo.rename(
+        columns={
+            "Custo": "Custo (R$)",
+            "Valor de Ajuste(R$)": "Valor de Ajuste (R$)",
+            "Valor de Estoque(R$)": "Valor de Estoque (R$)",
+        }
+    )
+
+    # Extrair o número da loja e a data de abertura para montar o nome exato do arquivo
+    if "Loja" in df_limpo.columns and len(df_limpo) > 0:
+        numero_loja = str(df_limpo["Loja"].iloc[0]).split(" - ")[0].strip()
+    else:
+        numero_loja = "loja"
+
+    nome_saida = f"{numero_loja}.{data_nome}.csv"
+
+    # Salvar o arquivo final em memória idêntico ao gerado pelo Excel
+    csv_texto = df_limpo.to_csv(
+        sep=";", index=False, lineterminator="\r\n"
+    )
+    csv_bytes = csv_texto.encode("cp1252", errors="replace")
+
+    return csv_bytes, nome_saida, df_limpo, total_original
+
+
+def renderizar_bloco_6_power_bi():
+    st.markdown("### 📊 GERAR ARQUIVO DO POWER BI")
+    st.markdown(
+        "Faça o upload do arquivo bruto de inventário (`.csv`) para remover"
+        " itens zerados (`Congelado = 0` e `Saldo em Estoque = 0`), padronizar"
+        " os cabeçalhos `(R$)` e baixar o arquivo pronto no padrão"
+        " `numero_da_loja.dd.mm.yyyy.csv`."
+    )
+
+    arquivo_inv_bruto = st.file_uploader(
+        "Selecione o arquivo CSV bruto do Inventário",
+        type=["csv"],
+        help="Ex: inventario-85900-05-12-2026.csv",
+        key="b6_arquivo_inv_bruto",
+    )
+
+    st.divider()
+
+    if st.button(
+        "⚙️ Gerar Arquivo do Power BI",
+        type="primary",
+        use_container_width=True,
+        key="b6_btn_gerar",
+    ):
+        if arquivo_inv_bruto is None:
+            st.warning(
+                "⚠️ Por favor, faça o upload do arquivo CSV bruto primeiro."
+            )
+        else:
+            try:
+                with st.spinner("Limpando e padronizando arquivo para o Power BI..."):
+                    csv_bytes, nome_saida, df_limpo, total_original = (
+                        _b6_processar_csv_power_bi(arquivo_inv_bruto)
+                    )
+                    st.session_state["b6_csv_bytes"] = csv_bytes
+                    st.session_state["b6_nome_saida"] = nome_saida
+                    st.session_state["b6_df_limpo"] = df_limpo
+                    st.session_state["b6_total_original"] = total_original
+                    st.session_state["b6_arquivo_origem"] = arquivo_inv_bruto.name
+            except Exception as e:
+                st.error(f"❌ Erro ao processar o arquivo: {e}")
+
+    if (
+        "b6_csv_bytes" in st.session_state
+        and arquivo_inv_bruto is not None
+        and st.session_state.get("b6_arquivo_origem") == arquivo_inv_bruto.name
+    ):
+        df_limpo = st.session_state["b6_df_limpo"]
+        total_original = st.session_state["b6_total_original"]
+        nome_saida = st.session_state["b6_nome_saida"]
+        removidos = total_original - len(df_limpo)
+
+        st.success(
+            f"✅ Arquivo **{nome_saida}** gerado com sucesso! "
+            f"**{len(df_limpo)} itens** mantidos ({removidos} linhas zeradas removidas)."
+        )
+
+        st.download_button(
+            label=f"📥 Baixar Arquivo ({nome_saida})",
+            data=st.session_state["b6_csv_bytes"],
+            file_name=nome_saida,
+            mime="text/csv",
+            use_container_width=True,
+            key="b6_btn_download",
+        )
+
+        with st.expander("👀 Pré-visualizar dados limpos", expanded=True):
+            st.dataframe(df_limpo.head(100), use_container_width=True, hide_index=True)
+
+
+# ====================================================================================
+# SEÇÃO 7: INTERFACE STREAMLIT (AUTENTICAÇÃO, MENUS E MODOS DE OPERAÇÃO)
 # ====================================================================================
 def _renderizar_tela_login_nc2(caminho_logo_tela, senha_mestre):
     st.markdown(CSS_TELA_LOGIN, unsafe_allow_html=True)
@@ -1965,8 +2191,9 @@ def main():
             "Modo de Operação:",
             [
                 "Planilha & PDF de Conferência",
+                "Gerar Arquivo do Power BI",
+                "Relatório de Inventário (Justificar)",
                 "Gerador de Etiquetas QR Code",
-                "Relatório de Inventário",
             ],
             key="radio_modo_operacao_nc2",
         )
@@ -1986,7 +2213,11 @@ def main():
         unsafe_allow_html=True,
     )
 
-    if modo_operacao == "Relatório de Inventário":
+    if modo_operacao == "Gerar Arquivo do Power BI":
+        renderizar_bloco_6_power_bi()
+        return
+
+    if modo_operacao == "Relatório de Inventário (Justificar)":
         renderizar_bloco_5_justificar()
         return
 
