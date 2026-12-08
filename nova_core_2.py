@@ -2097,7 +2097,7 @@ def _renderizar_modo_conferencia_nc2():
     )
 
     st.markdown("---")
-    st.markdown("### 📥 1. Listas de Conferência em Excel (Ordem Alfabética)")
+    st.markdown("### 📥 1. Listas de Conferência em Excel")
     c_imp1, c_imp2, c_imp3, c_imp4 = st.columns(4)
 
     with c_imp1:
@@ -2135,7 +2135,7 @@ def _renderizar_modo_conferencia_nc2():
 
     data_atual_str = pd.Timestamp.now().strftime("%d.%m.%Y")
     st.markdown("---")
-    st.markdown("### 📄 2. Listas de Conferência em PDF (Otimizado para Papel A4)")
+    st.markdown("### 📄 2. Listas de Conferência em PDF")
     c_pdf1, c_pdf2, c_pdf3, c_pdf4 = st.columns(4)
 
     with c_pdf1:
