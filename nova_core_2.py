@@ -1801,7 +1801,7 @@ def _b6_processar_csv_power_bi(uploaded_file):
 def renderizar_bloco_6_power_bi():
     st.markdown("### 📊 GERAR ARQUIVO DO POWER BI")
     st.markdown(
-        "Faça o upload do arquivo bruto de inventário, direto no Retaguarda GB."
+        "Faça o upload do arquivo bruto de inventário, direto no Retaguarda GB, Clique em Gerar arquivo, pegue o arquivo gerado e coloque na pasta de inventario do Power BI."
     )
 
     arquivo_inv_bruto = st.file_uploader(
