@@ -860,11 +860,15 @@ def gerar_pdf_conferencia_kmb(
         fontSize=9,
         textColor=colors.HexColor("#1F4E78"),
     )
+    muitas_cols = max_locais_encontrados >= 8
+    font_size_cel = 4.6 if muitas_cols else 5.5
+    leading_cel = 5.4 if muitas_cols else 6.5
+
     estilo_th = ParagraphStyle(
         "TH_Auto",
         fontName="Helvetica-Bold",
-        fontSize=5.0,
-        leading=6.0,
+        fontSize=4.6 if muitas_cols else 5.0,
+        leading=5.5 if muitas_cols else 6.0,
         textColor=colors.white,
         alignment=1,
     )
@@ -872,16 +876,16 @@ def gerar_pdf_conferencia_kmb(
     estilo_td_codigo = ParagraphStyle(
         "TD_Codigo",
         fontName="Helvetica-Bold",
-        fontSize=5.5,
-        leading=6.5,
+        fontSize=font_size_cel,
+        leading=leading_cel,
         textColor=colors.HexColor("#111827"),
         alignment=1,
     )
     estilo_td_esq = ParagraphStyle(
         "TD_Esq",
         fontName="Helvetica",
-        fontSize=5.5,
-        leading=6.5,
+        fontSize=font_size_cel,
+        leading=leading_cel,
         textColor=colors.HexColor("#111827"),
         alignment=0,
         leftIndent=0,
@@ -891,8 +895,8 @@ def gerar_pdf_conferencia_kmb(
     estilo_td_negrito_centro = ParagraphStyle(
         "TD_Negrito_Centro",
         fontName="Helvetica-Bold",
-        fontSize=6.0,
-        leading=7.0,
+        fontSize=font_size_cel if muitas_cols else 6.0,
+        leading=leading_cel if muitas_cols else 7.0,
         textColor=colors.HexColor("#111827"),
         alignment=1,
     )
@@ -1014,17 +1018,20 @@ def gerar_pdf_conferencia_kmb(
 
     largura_util = 792 - 28
 
-    largura_codigo = 45
+    largura_codigo = 34 if muitas_cols else 42
     max_len_desc = (
         max([len(str(item[1]).strip()) for item in itens_filtrados_temp])
         if itens_filtrados_temp
         else 20
     )
-    largura_desc = max(110.0, min(float(max_len_desc * 4.2), 250.0))
+    if muitas_cols:
+        largura_desc = max(110.0, min(float(max_len_desc * 2.8), 165.0))
+    else:
+        largura_desc = max(110.0, min(float(max_len_desc * 3.8), 230.0))
 
-    largura_est = 28
-    largura_comp = 28
-    largura_div = 30
+    largura_est = 22 if muitas_cols else 26
+    largura_comp = 22 if muitas_cols else 26
+    largura_div = 26 if muitas_cols else 28
 
     largura_fixa_inicial = (
         largura_codigo + largura_desc + largura_est + largura_comp + largura_div
@@ -1036,10 +1043,11 @@ def gerar_pdf_conferencia_kmb(
         header_text = (
             headers_pdf[5 + idx_col] if (5 + idx_col) < len(headers_pdf) else ""
         )
-        peso = max(max_c, len(header_text), 3)
+        peso = max(max_c, len(header_text), 2)
         pesos_colunas.append(peso)
 
     soma_pesos = sum(pesos_colunas) if sum(pesos_colunas) > 0 else 1
+    piso_col = 13.0 if muitas_cols else 16.0
     col_widths = [
         largura_codigo,
         largura_desc,
@@ -1050,7 +1058,12 @@ def gerar_pdf_conferencia_kmb(
 
     for peso in pesos_colunas:
         L_calc = (peso / soma_pesos) * largura_restante_total
-        col_widths.append(max(L_calc, 18.0))
+        col_widths.append(max(L_calc, piso_col))
+
+    total_w = sum(col_widths)
+    if total_w > largura_util:
+        fator = largura_util / total_w
+        col_widths = [w * fator for w in col_widths]
 
     tabela_pdf = Table(dados_tabela, colWidths=col_widths, repeatRows=1)
 
@@ -1058,6 +1071,7 @@ def gerar_pdf_conferencia_kmb(
     idx_col_c1 = 5
     idx_col_loc1 = 5 + max_locais_encontrados
 
+    pad_h = 1.2 if muitas_cols else 1.8
     tabela_pdf.setStyle(
         TableStyle([
             ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1F4E78")),
@@ -1083,6 +1097,8 @@ def gerar_pdf_conferencia_kmb(
             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
             ("BOTTOMPADDING", (0, 0), (-1, -1), 1.0),
             ("TOPPADDING", (0, 0), (-1, -1), 1.0),
+            ("LEFTPADDING", (0, 0), (-1, -1), pad_h),
+            ("RIGHTPADDING", (0, 0), (-1, -1), pad_h),
             ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#000000")),
         ])
     )
