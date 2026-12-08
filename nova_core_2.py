@@ -2004,7 +2004,7 @@ def _renderizar_modo_conferencia_nc2():
     st.markdown("### 📋 GERAÇÃO AUTOMATIZADA DE LISTAS DE CONFERÊNCIA")
     st.markdown(
         "Insira o número da loja e carregue os arquivos abaixo para gerar as"
-        " listas com todas as colunas preservadas em linha única:"
+        " listas, aguarde alguns segundos ,que vai ser geradas automaticamente, na parte inferior:"
     )
 
     numero_loja_texto = st.text_input(
